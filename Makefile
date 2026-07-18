@@ -7,3 +7,12 @@ test:
 	go test ./...
 
 clean:
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+
+deps:
+	go mod download
+	go mod verify
+
+tidy:
+	go mod tidy
