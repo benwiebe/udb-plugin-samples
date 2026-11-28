@@ -57,7 +57,7 @@ func (b *RainbowBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions 
 	return nil
 }
 
-func (b *RainbowBoard) Render() types.AnimationFrame {
+func (b *RainbowBoard) Render(types.RenderContext) types.AnimationFrame {
 	img := image.NewRGBA(image.Rect(0, 0, b.dims.Width, b.dims.Height))
 
 	span := float64(max1(b.dims.Width - 1))

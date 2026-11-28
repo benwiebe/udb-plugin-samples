@@ -23,7 +23,7 @@ The plugin is loaded by udb-core and must export a `Plugin` variable of type `ud
 
 - **Boards** must implement: `GetId()`, `GetName()`, `GetSupportedDimensions()`, `GetType()`, `GetDatasourceType()`, `Init()`, and `Render()`
 - **Board types**: `BoardTypeStatic` renders once and holds the image; `BoardTypeAnimated` returns a pre-baked frame sequence; `BoardTypeDynamic` is called repeatedly with each call returning the next frame
-- **Dimensions in `Init()`**: Boards receive `types.BoardDimensions` in `Init()`, not in `Render()`. Pre-compute any layout values (font sizes, image buffers, drawing coordinates) that depend on the display size here. `Render()` takes no parameters.
+- **Dimensions in `Init()`**: Boards receive `types.BoardDimensions` in `Init()`, not in `Render()`. Pre-compute any layout values (font sizes, image buffers, drawing coordinates) that depend on the display size here. Static and animated `Render()` take no parameters; dynamic boards receive `Render(ctx types.RenderContext)` with the frame time (`ctx.Now`) and slot timing (`ctx.Elapsed`, `ctx.SlotDuration`).
 - **Configuration**: Boards accept optional JSON configuration via `Init()` (e.g., `SingleColourBoard` accepts a hex colour string; `DigitalClockBoard` accepts `format`, `colour`, and `blinkColon`)
 - **Datasource lifecycle**: Datasources must implement `Start(ctx context.Context) error` (called once at startup — launch background goroutines here) and `DataChanged() <-chan struct{}` (return a channel to trigger immediate re-renders on data change, or `nil` for no push notifications)
 - **Rendering**: `Render()` calls `datasource.GetData()` to get the latest cached value, constructs an `image.Image`, and returns it (or an `AnimationFrame` for animated/dynamic boards)

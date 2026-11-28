@@ -115,7 +115,12 @@ func (b *ScrollingTextBoard) Init(cfg json.RawMessage, _ types.Datasource, dimen
 	return nil
 }
 
-func (b *ScrollingTextBoard) Render() types.AnimationFrame {
+func (b *ScrollingTextBoard) Render(ctx types.RenderContext) types.AnimationFrame {
+	// Start each visit with the text entering from the right edge.
+	if ctx.Elapsed == 0 {
+		b.offset = b.dims.Width
+	}
+
 	img := image.NewRGBA(image.Rect(0, 0, b.dims.Width, b.dims.Height))
 	draw.Draw(img, img.Bounds(), b.bgUniform, image.Point{}, draw.Src)
 

@@ -90,7 +90,7 @@ func (b *DigitalClockBoard) Init(cfg json.RawMessage, datasource types.Datasourc
 	return nil
 }
 
-func (b *DigitalClockBoard) Render() types.AnimationFrame {
+func (b *DigitalClockBoard) Render(types.RenderContext) types.AnimationFrame {
 	t := b.datasource.GetData().(time.Time)
 
 	timeStr := t.Format(b.format)
