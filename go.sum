@@ -1,5 +1,5 @@
-github.com/benwiebe/udb-plugin-library v0.9.0 h1:PsIrmIdLm8vc5+EQVW3ASmuVNLAZlJ0yOiajvq4RJxo=
-github.com/benwiebe/udb-plugin-library v0.9.0/go.mod h1:yUaJZELm0pU63M4wT/8DZKwG45ZNJO8DLPw+0MMM+/U=
+github.com/benwiebe/udb-plugin-library v0.10.0 h1:KP6Wk9vg1tq5M2RgQXbigpK9bxQGK0FHYjwKrTzsu4k=
+github.com/benwiebe/udb-plugin-library v0.10.0/go.mod h1:yUaJZELm0pU63M4wT/8DZKwG45ZNJO8DLPw+0MMM+/U=
 github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 h1:DACJavvAHhabrF08vX0COfcOBJRhZ8lUbR+ZWIs0Y5g=
 github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0/go.mod h1:E/TSTwGwJL78qG/PmXZO1EjYhfJinVAhrmmHX6Z8B9k=
 golang.org/x/image v0.42.0 h1:1gSs6ehNWXLbkHBIPcWztk3D/6aIA/8hauiAYtlodVY=
