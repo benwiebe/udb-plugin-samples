@@ -30,8 +30,15 @@ func (p *UdbSamplePlugin) GetBoardMap() map[string]types.BoardFactory {
 	}
 }
 
+func (p *UdbSamplePlugin) GetAlertBoardMap() map[string]types.AlertBoardFactory {
+	return map[string]types.AlertBoardFactory{
+		"interval-alert": func() types.AlertBoard { return &boards.IntervalAlertBoard{} },
+	}
+}
+
 func (p *UdbSamplePlugin) GetDatasourceMap() map[string]types.DatasourceFactory {
 	return map[string]types.DatasourceFactory{
-		"current-time": func() types.Datasource { return &datasources.CurrentTimeDatasource{} },
+		"current-time":   func() types.Datasource { return &datasources.CurrentTimeDatasource{} },
+		"interval-alert": func() types.Datasource { return &datasources.IntervalAlertDatasource{} },
 	}
 }

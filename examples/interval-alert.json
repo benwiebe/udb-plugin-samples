@@ -1,0 +1,30 @@
+{
+  "display": {
+    "type": "http",
+    "width": 64,
+    "height": 32,
+    "scale": 8
+  },
+  "boards": [
+    {
+      "plugin": "udb-plugin-samples",
+      "boardId": "rainbow",
+      "durationSeconds": 8
+    }
+  ],
+  "datasources": [
+    {
+      "id": "demo-timer",
+      "plugin": "udb-plugin-samples",
+      "datasourceId": "interval-alert",
+      "config": { "interval": "15s" }
+    }
+  ],
+  "alert_boards": [
+    {
+      "plugin": "udb-plugin-samples",
+      "boardId": "interval-alert",
+      "datasource": "demo-timer"
+    }
+  ]
+}
