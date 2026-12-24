@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"encoding/json"
 	"image"
@@ -11,7 +13,7 @@ import (
 )
 
 // RainbowBoard renders a full-spectrum rainbow that scrolls across the display each frame.
-// It demonstrates BoardTypeDynamic with no datasource: all state lives in the board itself,
+// It demonstrates a dynamic board with no datasource: all state lives in the board itself,
 // and each Render() call advances an internal hue offset to produce motion.
 //
 // Optional JSON config fields:
@@ -33,10 +35,9 @@ func (b *RainbowBoard) GetName() string { return "Rainbow" }
 func (b *RainbowBoard) GetSupportedDimensions() []types.BoardDimensions {
 	return []types.BoardDimensions{}
 }
-func (b *RainbowBoard) GetType() types.BoardType  { return types.BoardTypeDynamic }
 func (b *RainbowBoard) GetDatasourceType() string { return "" }
 
-func (b *RainbowBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
+func (b *RainbowBoard) Init(_ udbctx.Context, cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
 	b.dims = dimensions
 	b.speed = 2.0
 	b.vertical = false
@@ -57,7 +58,7 @@ func (b *RainbowBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions 
 	return nil
 }
 
-func (b *RainbowBoard) Render(types.RenderContext) types.AnimationFrame {
+func (b *RainbowBoard) Render(udbctx.Context, types.RenderContext) (types.AnimationFrame, error) {
 	img := image.NewRGBA(image.Rect(0, 0, b.dims.Width, b.dims.Height))
 
 	span := float64(max1(b.dims.Width - 1))
@@ -77,7 +78,7 @@ func (b *RainbowBoard) Render(types.RenderContext) types.AnimationFrame {
 	}
 
 	b.offset = math.Mod(b.offset+b.speed, 360)
-	return types.AnimationFrame{Img: img, Duration: 33 * time.Millisecond}
+	return types.AnimationFrame{Img: img, Duration: 33 * time.Millisecond}, nil
 }
 
 // hsvToRGBA converts HSV (h in [0,360), s and v in [0,1]) to color.RGBA.

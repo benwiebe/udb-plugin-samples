@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"encoding/json"
 	"image"
@@ -53,10 +55,9 @@ func (b *DigitalClockBoard) GetName() string { return "Digital Clock" }
 func (b *DigitalClockBoard) GetSupportedDimensions() []types.BoardDimensions {
 	return []types.BoardDimensions{}
 }
-func (b *DigitalClockBoard) GetType() types.BoardType  { return types.BoardTypeDynamic }
 func (b *DigitalClockBoard) GetDatasourceType() string { return "UdbSamplePlugin/CurrentTime" }
 
-func (b *DigitalClockBoard) Init(cfg json.RawMessage, datasource types.Datasource, dimensions types.BoardDimensions) error {
+func (b *DigitalClockBoard) Init(_ udbctx.Context, cfg json.RawMessage, datasource types.Datasource, dimensions types.BoardDimensions) error {
 	b.datasource = datasource
 	b.format = "15:04"
 	b.colour = color.White
@@ -90,7 +91,7 @@ func (b *DigitalClockBoard) Init(cfg json.RawMessage, datasource types.Datasourc
 	return nil
 }
 
-func (b *DigitalClockBoard) Render(types.RenderContext) types.AnimationFrame {
+func (b *DigitalClockBoard) Render(udbctx.Context, types.RenderContext) (types.AnimationFrame, error) {
 	t := b.datasource.GetData().(time.Time)
 
 	timeStr := t.Format(b.format)
@@ -115,7 +116,7 @@ func (b *DigitalClockBoard) Render(types.RenderContext) types.AnimationFrame {
 	if b.blinkColon || strings.Contains(b.format, "05") {
 		dur = 500 * time.Millisecond
 	}
-	return types.AnimationFrame{Img: img, Duration: dur}
+	return types.AnimationFrame{Img: img, Duration: dur}, nil
 }
 
 // buildCache computes and stores the font face, baseline origin, and colour source for the

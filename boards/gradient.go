@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"encoding/json"
 	"image"
@@ -9,7 +11,7 @@ import (
 )
 
 // GradientBoard fills the display with a linear gradient between two configurable colours.
-// It demonstrates BoardTypeStatic rendering without a datasource — the image is fully
+// It demonstrates a static board rendering without a datasource — the image is fully
 // computed in Init() and returned unchanged on every Render() call.
 //
 // Optional JSON config fields:
@@ -29,10 +31,9 @@ func (b *GradientBoard) GetName() string { return "Gradient" }
 func (b *GradientBoard) GetSupportedDimensions() []types.BoardDimensions {
 	return []types.BoardDimensions{}
 }
-func (b *GradientBoard) GetType() types.BoardType  { return types.BoardTypeStatic }
 func (b *GradientBoard) GetDatasourceType() string { return "" }
 
-func (b *GradientBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
+func (b *GradientBoard) Init(_ udbctx.Context, cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
 	from := color.RGBA{R: 0, G: 0, B: 0, A: 255}
 	to := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 	direction := "horizontal"
@@ -69,8 +70,8 @@ func (b *GradientBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions
 	return nil
 }
 
-func (b *GradientBoard) Render() image.Image {
-	return b.cachedImage
+func (b *GradientBoard) Render(udbctx.Context) (image.Image, error) {
+	return b.cachedImage, nil
 }
 
 func buildGradientImage(dims types.BoardDimensions, from, to color.RGBA, direction string) image.Image {

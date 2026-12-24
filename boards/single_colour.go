@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"encoding/json"
 	"fmt"
@@ -33,17 +35,13 @@ func (b *SingleColourBoard) GetSupportedDimensions() []types.BoardDimensions {
 	return []types.BoardDimensions{} // Deliberately empty: supports all sizes
 }
 
-func (b *SingleColourBoard) GetType() types.BoardType {
-	return types.BoardTypeStatic
-}
-
 func (b *SingleColourBoard) GetDatasourceType() string {
 	return "" // no datasource required
 }
 
 // Init accepts an optional config JSON with a "colour" field containing a hex colour string
 // (e.g. "#FF0000" or "FF0000"). Defaults to white if omitted.
-func (b *SingleColourBoard) Init(cfg json.RawMessage, datasource types.Datasource, dimensions types.BoardDimensions) error {
+func (b *SingleColourBoard) Init(_ udbctx.Context, cfg json.RawMessage, datasource types.Datasource, dimensions types.BoardDimensions) error {
 	if len(cfg) > 0 {
 		var parsed struct {
 			Colour string `json:"colour"`
@@ -69,8 +67,8 @@ func (b *SingleColourBoard) Init(cfg json.RawMessage, datasource types.Datasourc
 	return nil
 }
 
-func (b *SingleColourBoard) Render() image.Image {
-	return b.cachedImage
+func (b *SingleColourBoard) Render(udbctx.Context) (image.Image, error) {
+	return b.cachedImage, nil
 }
 
 // parseHexColour parses a "#RRGGBB" or "RRGGBB" hex string into a color.RGBA.

@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"bytes"
 	_ "embed"
@@ -19,7 +21,7 @@ import (
 var defaultSpriteBytes []byte
 
 // ImageBoard renders a static image scaled to the display dimensions.
-// It demonstrates BoardTypeStatic with an external (or embedded) asset: the source
+// It demonstrates a static board with an external (or embedded) asset: the source
 // image is loaded once in Init() and scaled to fit, then returned unchanged on every
 // Render() call.
 //
@@ -41,10 +43,9 @@ func (b *ImageBoard) GetName() string { return "Image" }
 func (b *ImageBoard) GetSupportedDimensions() []types.BoardDimensions {
 	return []types.BoardDimensions{}
 }
-func (b *ImageBoard) GetType() types.BoardType  { return types.BoardTypeStatic }
 func (b *ImageBoard) GetDatasourceType() string { return "" }
 
-func (b *ImageBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
+func (b *ImageBoard) Init(_ udbctx.Context, cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
 	path := ""
 	fit := "fit"
 
@@ -71,8 +72,8 @@ func (b *ImageBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions ty
 	return nil
 }
 
-func (b *ImageBoard) Render() image.Image {
-	return b.cachedImage
+func (b *ImageBoard) Render(udbctx.Context) (image.Image, error) {
+	return b.cachedImage, nil
 }
 
 // loadImage decodes the image at path, or falls back to the embedded sample when path is empty.

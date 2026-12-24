@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"image"
 	"reflect"
@@ -11,10 +13,12 @@ import (
 
 func TestScrollingTextUsesVisitElapsedTime(t *testing.T) {
 	b := NewScrollingTextBoard()
-	if err := b.Init(nil, nil, types.BoardDimensions{Width: 64, Height: 32}); err != nil {
+	if err := b.Init(udbctx.Background(), nil, nil, types.BoardDimensions{Width: 64, Height: 32}); err != nil {
 		t.Fatal(err)
 	}
-	pix := func(ctx types.RenderContext) []uint8 { return b.Render(ctx).Img.(*image.RGBA).Pix }
+	pix := func(ctx types.RenderContext) []uint8 {
+		return udbRenderValue(b.Render(udbctx.Background(), ctx)).Img.(*image.RGBA).Pix
+	}
 
 	now := time.Now()
 	start := pix(types.RenderContext{Now: now})

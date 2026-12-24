@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"encoding/json"
 	"image"
@@ -41,10 +43,9 @@ func (b *ScrollingTextBoard) GetName() string { return "Scrolling Text" }
 func (b *ScrollingTextBoard) GetSupportedDimensions() []types.BoardDimensions {
 	return []types.BoardDimensions{}
 }
-func (b *ScrollingTextBoard) GetType() types.BoardType  { return types.BoardTypeDynamic }
 func (b *ScrollingTextBoard) GetDatasourceType() string { return "" }
 
-func (b *ScrollingTextBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
+func (b *ScrollingTextBoard) Init(_ udbctx.Context, cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
 	text := "Hello, World!"
 	textColour := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 	bgColour := color.RGBA{R: 0, G: 0, B: 0, A: 255}
@@ -108,13 +109,13 @@ func (b *ScrollingTextBoard) Init(cfg json.RawMessage, _ types.Datasource, dimen
 	return nil
 }
 
-func (b *ScrollingTextBoard) Render(ctx types.RenderContext) types.AnimationFrame {
+func (b *ScrollingTextBoard) Render(_ udbctx.Context, ctx types.RenderContext) (types.AnimationFrame, error) {
 	viewport := image.Rect(0, 0, b.dims.Width, b.dims.Height)
 	img := image.NewRGBA(viewport)
 	draw.Draw(img, viewport, b.bgUniform, image.Point{}, draw.Src)
 	x := b.scroll.TickerX(ctx.Elapsed, viewport.Dx(), b.textBuf.Bounds().Dx())
 	render.DrawRow(img, viewport, b.textBuf, x)
-	return types.AnimationFrame{Img: img, Duration: scrollFrameDuration}
+	return types.AnimationFrame{Img: img, Duration: scrollFrameDuration}, nil
 }
 
 // findScrollFontSize returns the largest font size whose rendered text height fits within maxH.

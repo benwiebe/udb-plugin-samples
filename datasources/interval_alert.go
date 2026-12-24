@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/benwiebe/udb-plugin-library/types"
@@ -23,8 +24,12 @@ type IntervalAlertPayload struct {
 
 // IntervalAlertDatasource publishes one demo alert per timer tick.
 type IntervalAlertDatasource struct {
-	interval time.Duration
-	publish  types.AlertPublisher
+	interval  time.Duration
+	publish   types.AlertPublisher
+	ready     chan struct{}
+	readyOnce sync.Once
+	cancel    context.CancelFunc
+	done      chan struct{}
 }
 
 func (*IntervalAlertDatasource) GetId() string                              { return "interval-alert" }
@@ -35,7 +40,7 @@ func (*IntervalAlertDatasource) DataChanged() <-chan struct{}               { re
 func (*IntervalAlertDatasource) AlertTypes() []string                       { return []string{IntervalAlertEventType} }
 func (d *IntervalAlertDatasource) SetAlertPublisher(p types.AlertPublisher) { d.publish = p }
 
-func (d *IntervalAlertDatasource) Init(raw json.RawMessage) error {
+func (d *IntervalAlertDatasource) Init(_ context.Context, raw json.RawMessage) error {
 	cfg := struct {
 		Interval string `json:"interval"`
 	}{Interval: defaultAlertInterval.String()}
@@ -52,6 +57,8 @@ func (d *IntervalAlertDatasource) Init(raw json.RawMessage) error {
 		return fmt.Errorf("interval must be positive")
 	}
 	d.interval = interval
+	d.ensureReadyChannel()
+	close(d.ready)
 	return nil
 }
 
@@ -61,9 +68,12 @@ func (d *IntervalAlertDatasource) Start(ctx context.Context) error {
 		return nil
 	}
 
+	ctx, d.cancel = context.WithCancel(ctx)
+	d.done = make(chan struct{})
 	ticker := time.NewTicker(d.interval)
 	go func() {
 		defer ticker.Stop()
+		defer close(d.done)
 		var sequence uint64
 		for {
 			select {
@@ -83,5 +93,17 @@ func (d *IntervalAlertDatasource) Start(ctx context.Context) error {
 			}
 		}
 	}()
+	return nil
+}
+
+func (d *IntervalAlertDatasource) ensureReadyChannel() {
+	d.readyOnce.Do(func() { d.ready = make(chan struct{}) })
+}
+func (d *IntervalAlertDatasource) Ready() <-chan struct{} { d.ensureReadyChannel(); return d.ready }
+func (d *IntervalAlertDatasource) Stop() error {
+	if d.cancel != nil {
+		d.cancel()
+		<-d.done
+	}
 	return nil
 }

@@ -11,6 +11,8 @@ import (
 // This may be a useful datasource for testing or just as an example.
 type CurrentTimeDatasource struct{}
 
+var currentTimeReady = func() <-chan struct{} { ch := make(chan struct{}); close(ch); return ch }()
+
 func (c *CurrentTimeDatasource) GetId() string {
 	return "UdbSamplePlugin/CurrentTime"
 }
@@ -23,7 +25,7 @@ func (c *CurrentTimeDatasource) GetType() string {
 	return "UdbSamplePlugin/CurrentTime"
 }
 
-func (c *CurrentTimeDatasource) Init(_ json.RawMessage) error {
+func (c *CurrentTimeDatasource) Init(_ context.Context, _ json.RawMessage) error {
 	return nil
 }
 
@@ -35,3 +37,6 @@ func (c *CurrentTimeDatasource) Start(_ context.Context) error { return nil }
 
 // DataChanged returns nil because time.Now() is always fresh — no push notification needed.
 func (c *CurrentTimeDatasource) DataChanged() <-chan struct{} { return nil }
+
+func (c *CurrentTimeDatasource) Ready() <-chan struct{} { return currentTimeReady }
+func (c *CurrentTimeDatasource) Stop() error            { return nil }

@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"bytes"
 	_ "embed"
@@ -8,152 +10,91 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
-	"image/gif"
+	"io"
 	"os"
-	"time"
 
+	"github.com/benwiebe/udb-plugin-library/render"
 	"github.com/benwiebe/udb-plugin-library/types"
+	xdraw "golang.org/x/image/draw"
 )
 
 //go:embed assets/sample.gif
 var defaultGIFBytes []byte
 
-// GifBoard plays an animated GIF on the display.
-// It demonstrates BoardTypeAnimated: all frames are decoded and composited in Init(),
-// producing a pre-baked []types.AnimationFrame that udb-core cycles through without
-// calling Render() again. Frame durations are taken directly from the GIF delay table.
-//
-// Optional JSON config fields:
-//   - path: filesystem path to a GIF file; uses the embedded sample if omitted
+// GifBoard plays a GIF using the plugin library's visit-relative GIF helper.
+// Optional settings are path, loopContinuously, maxWidth, maxHeight, maxFrames,
+// and maxCachedBytes. Omitted limits use the helper defaults.
 type GifBoard struct {
-	frames types.Animation
+	animation  *render.GIFAnimation
+	dimensions types.BoardDimensions
+	previous   image.Image
+	scaled     image.Image
 }
 
-func NewGifBoard() *GifBoard {
-	return &GifBoard{}
-}
+func NewGifBoard() *GifBoard                                      { return &GifBoard{} }
+func (*GifBoard) GetId() string                                   { return "gif" }
+func (*GifBoard) GetName() string                                 { return "Animated GIF" }
+func (*GifBoard) GetSupportedDimensions() []types.BoardDimensions { return nil }
+func (*GifBoard) GetDatasourceType() string                       { return "" }
 
-func (b *GifBoard) GetId() string                                   { return "gif" }
-func (b *GifBoard) GetName() string                                 { return "Animated GIF" }
-func (b *GifBoard) GetSupportedDimensions() []types.BoardDimensions { return []types.BoardDimensions{} }
-func (b *GifBoard) GetType() types.BoardType                        { return types.BoardTypeAnimated }
-func (b *GifBoard) GetDatasourceType() string                       { return "" }
-
-func (b *GifBoard) Init(cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
-	path := ""
-	if len(cfg) > 0 {
-		var parsed struct {
-			Path string `json:"path"`
-		}
-		if err := json.Unmarshal(cfg, &parsed); err != nil {
-			return err
-		}
-		path = parsed.Path
+func (b *GifBoard) Init(ctx udbctx.Context, cfg json.RawMessage, _ types.Datasource, dimensions types.BoardDimensions) error {
+	var options struct {
+		Path             string `json:"path"`
+		LoopContinuously bool   `json:"loopContinuously"`
+		MaxWidth         int    `json:"maxWidth"`
+		MaxHeight        int    `json:"maxHeight"`
+		MaxFrames        int    `json:"maxFrames"`
+		MaxCachedBytes   int64  `json:"maxCachedBytes"`
 	}
-
-	g, err := decodeGIF(path)
+	if len(cfg) > 0 {
+		if err := json.Unmarshal(cfg, &options); err != nil {
+			return fmt.Errorf("gif: invalid config: %w", err)
+		}
+	}
+	if dimensions.Width <= 0 || dimensions.Height <= 0 {
+		return fmt.Errorf("gif: display dimensions must be positive")
+	}
+	var reader io.Reader = bytes.NewReader(defaultGIFBytes)
+	if options.Path != "" {
+		file, err := os.Open(options.Path)
+		if err != nil {
+			return fmt.Errorf("gif: open %q: %w", options.Path, err)
+		}
+		defer file.Close()
+		reader = file
+	}
+	animation, err := render.DecodeGIF(ctx, reader, render.GIFOptions{
+		LoopContinuously: options.LoopContinuously,
+		Limits:           render.GIFLimits{MaxWidth: options.MaxWidth, MaxHeight: options.MaxHeight, MaxFrames: options.MaxFrames, MaxCachedBytes: options.MaxCachedBytes},
+	})
 	if err != nil {
 		return err
 	}
-
-	b.frames, err = buildFrames(g, dimensions)
-	return err
+	b.animation, b.dimensions, b.previous, b.scaled = animation, dimensions, nil, nil
+	return nil
 }
 
-func (b *GifBoard) Render() types.Animation {
-	return b.frames
-}
-
-// decodeGIF decodes the GIF at path, or the embedded sample when path is empty.
-func decodeGIF(path string) (*gif.GIF, error) {
-	if path == "" {
-		g, err := gif.DecodeAll(bytes.NewReader(defaultGIFBytes))
-		if err != nil {
-			return nil, fmt.Errorf("gif: decode embedded default: %w", err)
-		}
-		return g, nil
-	}
-
-	f, err := os.Open(path)
+func (b *GifBoard) Render(_ udbctx.Context, ctx types.RenderContext) (types.AnimationFrame, error) {
+	frame, err := b.animation.Frame(ctx.Elapsed)
 	if err != nil {
-		return nil, fmt.Errorf("gif: open %q: %w", path, err)
+		return types.AnimationFrame{}, err
 	}
-	defer f.Close()
-
-	g, err := gif.DecodeAll(f)
-	if err != nil {
-		return nil, fmt.Errorf("gif: decode %q: %w", path, err)
+	if frame.Img != b.previous {
+		b.previous = frame.Img
+		b.scaled = fitGIFFrame(frame.Img, b.dimensions)
 	}
-	return g, nil
+	frame.Img = b.scaled
+	return frame, nil
 }
 
-// buildFrames composites GIF frames onto a canvas respecting the disposal method,
-// then scales each composited canvas to the display dimensions.
-func buildFrames(g *gif.GIF, dims types.BoardDimensions) (types.Animation, error) {
-	if len(g.Image) == 0 {
-		return nil, fmt.Errorf("gif: file contains no frames")
-	}
-
-	canvasW := g.Config.Width
-	canvasH := g.Config.Height
-	if canvasW == 0 || canvasH == 0 {
-		// Fall back to the bounds of the first frame.
-		canvasW = g.Image[0].Bounds().Max.X
-		canvasH = g.Image[0].Bounds().Max.Y
-	}
-
-	bgColor := color.RGBA{}
-	if g.Config.ColorModel != nil {
-		if p, ok := g.Config.ColorModel.(color.Palette); ok && len(p) > 0 {
-			r, gr, b, a := p[0].RGBA()
-			bgColor = color.RGBA{R: uint8(r >> 8), G: uint8(gr >> 8), B: uint8(b >> 8), A: uint8(a >> 8)}
-		}
-	}
-
-	canvas := image.NewRGBA(image.Rect(0, 0, canvasW, canvasH))
-	draw.Draw(canvas, canvas.Bounds(), &image.Uniform{bgColor}, image.Point{}, draw.Src)
-
-	// prevCanvas holds a copy of the canvas before the current frame was drawn,
-	// needed for disposal method 3 ("restore to previous").
-	prevCanvas := image.NewRGBA(canvas.Bounds())
-
-	frames := make(types.Animation, 0, len(g.Image))
-
-	for i, srcFrame := range g.Image {
-		disposal := byte(0)
-		if i < len(g.Disposal) {
-			disposal = g.Disposal[i]
-		}
-
-		// Snapshot canvas before drawing, for disposal method 3.
-		copy(prevCanvas.Pix, canvas.Pix)
-
-		// Composite this frame onto the canvas.
-		draw.Draw(canvas, srcFrame.Bounds(), srcFrame, srcFrame.Bounds().Min, draw.Over)
-
-		// Snapshot the composited result for this frame's output image.
-		snap := image.NewRGBA(canvas.Bounds())
-		copy(snap.Pix, canvas.Pix)
-
-		delay := 10 * time.Millisecond
-		if i < len(g.Delay) && g.Delay[i] > 0 {
-			// GIF delay is in centiseconds.
-			delay = time.Duration(g.Delay[i]) * 10 * time.Millisecond
-		}
-
-		// Scale the snapshot to the display dimensions.
-		scaled := scaleImage(snap, dims, "fit")
-		frames = append(frames, types.AnimationFrame{Img: scaled, Duration: delay})
-
-		// Apply disposal for the next frame.
-		switch disposal {
-		case 2: // restore to background
-			draw.Draw(canvas, srcFrame.Bounds(), &image.Uniform{bgColor}, image.Point{}, draw.Src)
-		case 3: // restore to previous
-			copy(canvas.Pix, prevCanvas.Pix)
-			// 0 and 1: leave canvas as-is
-		}
-	}
-
-	return frames, nil
+// fitGIFFrame uses nearest-neighbor sampling and letterboxes without cropping.
+func fitGIFFrame(source image.Image, dimensions types.BoardDimensions) image.Image {
+	dst := image.NewRGBA(image.Rect(0, 0, dimensions.Width, dimensions.Height))
+	draw.Draw(dst, dst.Bounds(), image.NewUniform(color.Black), image.Point{}, draw.Src)
+	bounds := source.Bounds()
+	scale := min(float64(dimensions.Width)/float64(bounds.Dx()), float64(dimensions.Height)/float64(bounds.Dy()))
+	width, height := max(1, int(float64(bounds.Dx())*scale)), max(1, int(float64(bounds.Dy())*scale))
+	left, top := (dimensions.Width-width)/2, (dimensions.Height-height)/2
+	xdraw.NearestNeighbor.Scale(dst, image.Rect(left, top, left+width, top+height), source, bounds, draw.Over, nil)
+	return dst
 }

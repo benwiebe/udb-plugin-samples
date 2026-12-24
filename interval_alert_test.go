@@ -1,5 +1,7 @@
 package udb_plugin_samples
 
+import udbctx "context"
+
 import (
 	"context"
 	"encoding/json"
@@ -23,12 +25,12 @@ func TestIntervalAlertDemo(t *testing.T) {
 		}
 		board := plugin.GetAlertBoardMap()["interval-alert"]()
 		dims := types.BoardDimensions{Width: 64, Height: 32}
-		if err := board.Init(nil, dims); err != nil {
+		if err := board.Init(udbctx.Background(), nil, dims); err != nil {
 			t.Fatal(err)
 		}
 
 		source := plugin.GetDatasourceMap()["interval-alert"]()
-		if err := source.Init(json.RawMessage(`{"interval":"6s"}`)); err != nil {
+		if err := source.Init(context.Background(), json.RawMessage(`{"interval":"6s"}`)); err != nil {
 			t.Fatal(err)
 		}
 		events := make(chan types.AlertEvent, 4)
@@ -67,12 +69,12 @@ func TestIntervalAlertDemo(t *testing.T) {
 				t.Fatalf("unexpected tick payload %s: %v", event.Payload, err)
 			}
 
-			render, err := board.PrepareAlert(event)
+			render, err := board.PrepareAlert(udbctx.Background(), event)
 			if err != nil {
 				t.Fatal(err)
 			}
-			intro := render(types.RenderContext{SlotDuration: event.Duration})
-			details := render(types.RenderContext{Elapsed: intro.Duration, SlotDuration: event.Duration})
+			intro := udbAlertValue(render(udbctx.Background(), types.RenderContext{SlotDuration: event.Duration}))
+			details := udbAlertValue(render(udbctx.Background(), types.RenderContext{Elapsed: intro.Duration, SlotDuration: event.Duration}))
 			if intro.Duration != 750*time.Millisecond || details.Duration != event.Duration-intro.Duration ||
 				intro.Img.Bounds() != details.Img.Bounds() || intro.Img.At(0, 0) == details.Img.At(0, 0) {
 				t.Fatalf("expected an intro followed by the details frame, got %+v and %+v", intro, details)
@@ -89,7 +91,7 @@ func TestIntervalAlertDemo(t *testing.T) {
 
 func TestIntervalAlertRejectsInvalidIntervals(t *testing.T) {
 	for _, raw := range []string{`{"interval":"-5s"}`, `{"interval":"0s"}`, `{"interval":"five seconds"}`} {
-		if err := (&datasources.IntervalAlertDatasource{}).Init(json.RawMessage(raw)); err == nil {
+		if err := (&datasources.IntervalAlertDatasource{}).Init(context.Background(), json.RawMessage(raw)); err == nil {
 			t.Fatalf("accepted invalid config %s", raw)
 		}
 	}

@@ -1,5 +1,7 @@
 package boards
 
+import udbctx "context"
+
 import (
 	"encoding/json"
 	"fmt"
@@ -23,7 +25,7 @@ type IntervalAlertBoard struct {
 
 func (*IntervalAlertBoard) AlertType() string { return datasources.IntervalAlertEventType }
 
-func (b *IntervalAlertBoard) Init(_ json.RawMessage, dims types.BoardDimensions) error {
+func (b *IntervalAlertBoard) Init(_ udbctx.Context, _ json.RawMessage, dims types.BoardDimensions) error {
 	if dims.Width <= 0 || dims.Height <= 0 {
 		return fmt.Errorf("display dimensions must be positive")
 	}
@@ -35,7 +37,7 @@ func (b *IntervalAlertBoard) Init(_ json.RawMessage, dims types.BoardDimensions)
 	return nil
 }
 
-func (b *IntervalAlertBoard) PrepareAlert(event types.AlertEvent) (types.AlertRenderer, error) {
+func (b *IntervalAlertBoard) PrepareAlert(_ udbctx.Context, event types.AlertEvent) (types.AlertRenderer, error) {
 	var payload datasources.IntervalAlertPayload
 	if err := json.Unmarshal(event.Payload, &payload); err != nil {
 		return nil, fmt.Errorf("decode interval alert payload: %w", err)
