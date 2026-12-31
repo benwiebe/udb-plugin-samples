@@ -3,9 +3,9 @@ Sample plugin for the UDB project which contains simple boards and datasources f
 
 ## Compatibility
 
-This development branch targets UDB Core 1.0.0 and
-`udb-plugin-library` 1.0.0 or later compatible v1 releases. Use Core's
-`go.work` for development until the coordinated releases are published.
+Release `v1.0.0-rc.1` targets UDB Core `v1.0.0-rc.1` and
+`udb-plugin-library v1.0.0-rc.1`. Use these versions together when testing
+the prerelease.
 
 ## Interval alert demo
 

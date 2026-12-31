@@ -18,10 +18,17 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Build plugin
-        run: GOWORK=off make build
+      - name: Build and test the plugin module
+        env:
+          GOWORK: 'off'
+          GOFLAGS: '-mod=readonly'
+        run: |
+          go mod tidy -diff
+          make build
+          make test
 
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          files: udb-plugin-samples.so
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
