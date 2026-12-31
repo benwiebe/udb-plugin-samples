@@ -1,6 +1,12 @@
 # udb-plugin-samples
 Sample plugin for the UDB project which contains simple boards and datasources for demo and example purposes.
 
+## Compatibility
+
+This development branch targets UDB Core 1.0.0 and
+`udb-plugin-library` 1.0.0 or later compatible v1 releases. Use Core's
+`go.work` for development until the coordinated releases are published.
+
 ## Interval alert demo
 
 The `interval-alert` datasource emits a demo event each time its timer ticks.
